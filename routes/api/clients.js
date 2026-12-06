@@ -1,3 +1,4 @@
+const { pulisciToken, CAMPI_TOKEN } = require('../../lib/token');
 const express = require('express');
 const multer = require('multer');
 const os = require('os');
@@ -130,6 +131,11 @@ router.put('/:id', (req, res) => {
     'status', 'logo_filename', 'theme_filename', 'brand_colors',
     'subscription_plan', 'subscription_price', 'subscription_notes',
     'editorial_months', 'monthly_report_enabled', 'visual_styles'];
+
+  // Token e chiavi API: niente spazi, nemmeno in mezzo (token incollati da un testo a capo).
+  for (const campo of CAMPI_TOKEN) {
+    if (typeof req.body[campo] === 'string') req.body[campo] = pulisciToken(req.body[campo]);
+  }
 
   // brand_colors arriva come array dal frontend; serializzo a JSON string
   if (Array.isArray(req.body.brand_colors)) {
