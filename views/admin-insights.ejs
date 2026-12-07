@@ -94,7 +94,7 @@
     <a href="/dashboard/insights/client/<%= c.id %>?days=<%= days %>" class="client-insight-card">
       <div class="header">
         <h3><%= c.display_name %></h3>
-        <% if (c.sector) { %><span class="sector"><%= c.sector %></span><% } %>
+        <% if (c.sector) { %><span class="sector"><%= sectorLabel(c.sector) %></span><% } %>
       </div>
 
       <% if (!c.has_data) { %>

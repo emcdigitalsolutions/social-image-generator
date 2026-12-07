@@ -37,6 +37,7 @@ app.set('views', path.join(__dirname, 'views'));
 const { resolveCalendarMonth: __resolveCalendarMonth, fullMonthLabel: __fullMonthLabel } = require('./lib/month-labels');
 app.locals.resolveCalendarMonth = __resolveCalendarMonth;
 app.locals.fullMonthLabel = __fullMonthLabel;
+app.locals.sectorLabel = require('./lib/questionnaire-config').sectorLabel;
 
 // ── Middleware ──
 // limit 10mb: serve per import piani editoriali lunghi (es. 6 mesi × 28 post con caption)

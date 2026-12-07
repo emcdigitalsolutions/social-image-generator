@@ -177,7 +177,7 @@
           %>
           <tr style="cursor:pointer" onclick="if(!event.target.closest('button,a')) window.open('<%= qUrl %>', '_blank')" title="Apri questo questionario in una nuova scheda">
             <td><code><%= q.id.substring(0, 8) %></code></td>
-            <td><%= q.sector ? q.sector.replace(/_/g, ' ') : '—' %></td>
+            <td><%= q.sector ? sectorLabel(q.sector) : '—' %></td>
             <td><span class="badge badge-<%= q.status %>"><%= q.status %></span></td>
             <td><%= q.submitted_at || '—' %></td>
             <td>

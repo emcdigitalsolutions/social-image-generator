@@ -24,7 +24,7 @@
         <div class="client-logo" style="background:var(--gray-200);color:var(--gray-500)"><%= (c.display_name || c.id).charAt(0).toUpperCase() %></div>
         <div class="client-info">
           <h3><%= c.display_name %></h3>
-          <p><%= c.sector ? c.sector.replace(/_/g, ' ') : 'Settore non definito' %> &middot; <%= c.location || '' %></p>
+          <p><%= c.sector ? sectorLabel(c.sector) : 'Settore non definito' %> &middot; <%= c.location || '' %></p>
           <span class="badge badge-archived">archiviato</span>
         </div>
       </a>
