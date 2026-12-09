@@ -63,7 +63,9 @@ const themeUpload = multer({
 // List all clients
 router.get('/', (req, res) => {
   const db = getDb();
-  const clients = db.prepare('SELECT id, display_name, sector, location, status, logo_filename, created_at FROM clients WHERE deleted_at IS NULL ORDER BY created_at DESC').all();
+  const access = require('../../lib/access');
+  const clients = db.prepare('SELECT id, display_name, sector, location, status, logo_filename, created_at FROM clients WHERE deleted_at IS NULL ORDER BY created_at DESC').all()
+    .filter(c => access.puoVedereCliente(req.user, c.id));
   res.json(clients);
 });
 
@@ -86,6 +88,10 @@ router.post('/', (req, res) => {
       INSERT INTO clients (id, display_name, sector, location, website, tagline, brand_name)
       VALUES (?, ?, ?, ?, ?, ?, ?)
     `).run(id, display_name, sector || null, location || null, website || null, tagline || null, brand_name || display_name);
+
+    // Il collaboratore che crea un cliente lo vede da subito (e solo lui, oltre all'admin)
+    const access = require('../../lib/access');
+    if (access.eCollaboratore(req.user)) access.assegnaCliente(req.user.id, id);
 
     // Create image output directory
     const imgDir = path.join(__dirname, '..', '..', 'public', 'images', id);

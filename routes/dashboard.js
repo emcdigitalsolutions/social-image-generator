@@ -98,16 +98,19 @@ router.post('/q/:token/submit', express.json(), (req, res) => {
 
 // Protected pages below
 router.use(pageAuthMiddleware);
+router.use(require('../lib/access').guardiaPagine);
 
 // Dashboard home: solo clienti NON archiviati
 router.get('/', (req, res) => {
   const db = getDb();
+  const access = require('../lib/access');
+  const visibile = (c) => access.puoVedereCliente(req.user, c.id);
   const clients = db.prepare(`
     SELECT * FROM clients
     WHERE status != 'archived' AND deleted_at IS NULL
     ORDER BY status = 'active' DESC, updated_at DESC
-  `).all();
-  const archivedCount = db.prepare(`SELECT COUNT(*) AS n FROM clients WHERE status = 'archived' AND deleted_at IS NULL`).get().n;
+  `).all().filter(visibile);
+  const archivedCount = db.prepare(`SELECT id FROM clients WHERE status = 'archived' AND deleted_at IS NULL`).all().filter(visibile).length;
 
   // Post stats per client
   const statsRows = db.prepare(`
@@ -142,7 +145,7 @@ router.get('/archived', (req, res) => {
   const db = getDb();
   const clients = db.prepare(`
     SELECT * FROM clients WHERE status = 'archived' AND deleted_at IS NULL ORDER BY updated_at DESC
-  `).all();
+  `).all().filter(c => require('../lib/access').puoVedereCliente(req.user, c.id));
   res.render('archived', { title: 'Clienti archiviati', clients, user: req.user });
 });
 

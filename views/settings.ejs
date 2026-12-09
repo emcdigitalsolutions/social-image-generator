@@ -4,6 +4,98 @@
   <h1>Impostazioni</h1>
 </div>
 
+<!-- Utenti e collaboratori -->
+<div class="card" style="margin-bottom: 24px;">
+  <div class="card-header">
+    <h3>Utenti e collaboratori</h3>
+  </div>
+  <p style="font-size:13px; color:var(--gray-500); margin-bottom:16px;">
+    Un <strong>collaboratore</strong> vede solo i clienti spuntati qui e quelli che crea lui. Può preparare e pubblicare i post e attivare i piani, può usare i template dei piani ma non modificarli, e non vede Impostazioni, Log, Audit né i token dei clienti. Un <strong>amministratore</strong> vede tutto.
+  </p>
+  <div id="usersList" style="font-size:13px">Caricamento…</div>
+
+  <details style="margin-top:16px">
+    <summary style="cursor:pointer;font-weight:600">+ Nuovo utente</summary>
+    <form id="newUserForm" onsubmit="createUser(event)" style="margin-top:12px">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="form-group"><label>Nome utente</label><input id="nuUsername" required placeholder="paolo" autocomplete="off"></div>
+        <div class="form-group"><label>Nome visualizzato</label><input id="nuName" placeholder="Paolo"></div>
+        <div class="form-group"><label>Password (almeno 10 caratteri)</label><input id="nuPassword" required minlength="10" autocomplete="new-password"></div>
+        <div class="form-group"><label>Ruolo</label>
+          <select id="nuRole"><option value="editor">Collaboratore (solo clienti assegnati)</option><option value="admin">Amministratore (vede tutto)</option></select>
+        </div>
+      </div>
+      <div class="form-group"><label>Clienti visibili (per il collaboratore)</label><div id="nuClients" style="display:flex;flex-wrap:wrap;gap:8px 16px"></div></div>
+      <button type="submit" class="btn btn-primary">Crea utente</button>
+    </form>
+  </details>
+</div>
+
+<script>
+let _clientiTutti = [];
+function _esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function _checkClienti(prefix, scelti) {
+  return _clientiTutti.map(c => `<label style="display:flex;align-items:center;gap:6px;font-weight:400;cursor:pointer">
+    <input type="checkbox" style="width:auto" data-${prefix} value="${_esc(c.id)}" ${scelti.includes(c.id) ? 'checked' : ''}> ${_esc(c.display_name)}</label>`).join('');
+}
+async function loadUsers() {
+  const [u, c] = await Promise.all([apiFetch('/dashboard/api/users'), apiFetch('/dashboard/api/clients')]);
+  _clientiTutti = Array.isArray(c) ? c : [];
+  document.getElementById('nuClients').innerHTML = _checkClienti('nu', []);
+  if (u.error) { document.getElementById('usersList').textContent = u.error; return; }
+  document.getElementById('usersList').innerHTML = u.users.map(x => {
+    const ruolo = x.role === 'editor' ? 'Collaboratore' : 'Amministratore';
+    const stato = x.status === 'disabled' ? ' · <span style="color:#b91c1c">disattivato</span>' : '';
+    const accesso = x.last_login_at ? ' · ultimo accesso ' + _esc(x.last_login_at.slice(0, 16)) + ' UTC' : ' · mai entrato';
+    const clienti = x.role === 'editor'
+      ? `<div style="display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0">${_checkClienti('u' + x.id, x.client_ids)}</div>
+         <button class="btn btn-sm btn-primary" onclick="saveUserClients(${x.id})">Salva clienti</button>`
+      : '<div style="color:var(--gray-500);margin:6px 0">Vede tutti i clienti</div>';
+    return `<div style="border:1px solid var(--gray-200);border-radius:8px;padding:12px;margin-bottom:10px">
+      <div><strong>${_esc(x.display_name || x.username)}</strong> <span style="color:var(--gray-500)">(${_esc(x.username)}) · ${ruolo}${stato}${accesso}</span></div>
+      ${clienti}
+      <button class="btn btn-sm btn-secondary" onclick="resetUserPassword(${x.id})">Cambia password</button>
+      <button class="btn btn-sm btn-secondary" onclick="toggleUser(${x.id}, '${x.status === 'disabled' ? 'active' : 'disabled'}')">${x.status === 'disabled' ? 'Riattiva' : 'Disattiva'}</button>
+    </div>`;
+  }).join('');
+}
+async function createUser(e) {
+  e.preventDefault();
+  const body = {
+    username: document.getElementById('nuUsername').value,
+    display_name: document.getElementById('nuName').value,
+    password: document.getElementById('nuPassword').value,
+    role: document.getElementById('nuRole').value,
+    client_ids: [...document.querySelectorAll('[data-nu]:checked')].map(i => i.value)
+  };
+  const r = await apiFetch('/dashboard/api/users', { method: 'POST', body });
+  if (r.error) return toast(r.error, 'error', 5000);
+  toast('Utente creato');
+  e.target.reset();
+  loadUsers();
+}
+async function saveUserClients(id) {
+  const client_ids = [...document.querySelectorAll('[data-u' + id + ']:checked')].map(i => i.value);
+  const r = await apiFetch('/dashboard/api/users/' + id, { method: 'PUT', body: { client_ids } });
+  if (r.error) return toast(r.error, 'error', 5000);
+  toast('Clienti aggiornati');
+  loadUsers();
+}
+async function resetUserPassword(id) {
+  const password = window.prompt('Nuova password (almeno 10 caratteri):');
+  if (!password) return;
+  const r = await apiFetch('/dashboard/api/users/' + id, { method: 'PUT', body: { password } });
+  if (r.error) return toast(r.error, 'error', 5000);
+  toast('Password cambiata');
+}
+async function toggleUser(id, status) {
+  const r = await apiFetch('/dashboard/api/users/' + id, { method: 'PUT', body: { status } });
+  if (r.error) return toast(r.error, 'error', 5000);
+  loadUsers();
+}
+document.addEventListener('DOMContentLoaded', loadUsers);
+</script>
+
 <!-- API Keys globali -->
 <div class="card" style="margin-bottom: 24px;">
   <div class="card-header">

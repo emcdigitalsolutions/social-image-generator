@@ -229,6 +229,9 @@ app.post('/generate', auth, rateLimit, async (req, res) => {
 // ── Dashboard Routes ──
 
 // API routes
+// Collaboratori: vedono solo i clienti assegnati (controllo centrale, chiuso per default)
+app.use('/dashboard/api', require('./lib/access').guardiaApi);
+app.use('/dashboard/api/users', require('./routes/api/users'));
 app.use('/dashboard/api/auth', require('./routes/api/auth'));
 app.use('/dashboard/api/clients', require('./routes/api/clients'));
 app.use('/dashboard/api/questionnaires', require('./routes/api/questionnaires'));
