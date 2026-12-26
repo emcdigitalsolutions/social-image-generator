@@ -8,6 +8,7 @@ const os = require('os');
 const path = require('path');
 
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'sig-collaboratori-'));
+process.env.DUE_PASSAGGI = 'no'; // il codice via email ha i suoi test (due-passaggi.test.js)
 process.env.DB_PATH = path.join(TMP, 'test.db');
 
 const express = require('express');

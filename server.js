@@ -54,6 +54,9 @@ app.use((req, res, next) => {
   next();
 });
 app.use(express.urlencoded({ extended: true }));
+// Dietro il proxy di Coolify: IP reale del visitatore per limiti e registro
+app.set('trust proxy', 'loopback, linklocal, uniquelocal');
+app.disable('x-powered-by');
 app.use(cookieParser());
 
 // Access log per /images: utile per debuggare quando Meta non riesce a scaricare.

@@ -58,12 +58,45 @@
         <div id="login-error" class="form-error" style="display:none"></div>
         <button type="submit" class="btn btn-primary btn-block">Accedi</button>
       </form>
+      <form id="code-form" style="display:none">
+        <p>Ti abbiamo mandato un codice via email. Vale 10 minuti.</p>
+        <div class="form-group">
+          <label for="codice">Codice a 6 cifre</label>
+          <input type="text" id="codice" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
+        </div>
+        <div id="code-error" class="form-error" style="display:none" role="alert"></div>
+        <button type="submit" class="btn btn-primary btn-block">Entra</button>
+      </form>
     </div>
     <div class="login-tagline">
       Piattaforma per la gestione professionale dei social media · <strong>EMC Digital Solutions</strong>
     </div>
   </div>
   <script>
+    let verifica = null;
+    function entra(token) {
+      localStorage.setItem('dashboard_token', token);
+      document.cookie = 'dashboard_token=' + token + '; path=/; max-age=86400; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
+      window.location.href = '/dashboard';
+    }
+    document.getElementById('code-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('code-error');
+      errEl.style.display = 'none';
+      try {
+        const res = await fetch('/dashboard/api/auth/login/codice', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ verifica, codice: document.getElementById('codice').value.trim() })
+        });
+        const data = await res.json();
+        if (res.ok) return entra(data.token);
+        errEl.textContent = data.error;
+      } catch (err) {
+        errEl.textContent = 'Errore di connessione';
+      }
+      errEl.style.display = 'block';
+    });
     document.getElementById('login-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const errEl = document.getElementById('login-error');
@@ -84,9 +117,14 @@
           errEl.style.display = 'block';
           return;
         }
-        localStorage.setItem('dashboard_token', data.token);
-        document.cookie = 'dashboard_token=' + data.token + '; path=/; max-age=86400; SameSite=Lax';
-        window.location.href = '/dashboard';
+        if (data.serveCodice) {
+          verifica = data.verifica;
+          e.target.style.display = 'none';
+          document.getElementById('code-form').style.display = '';
+          document.getElementById('codice').focus();
+          return;
+        }
+        entra(data.token);
       } catch (err) {
         errEl.textContent = 'Errore di connessione';
         errEl.style.display = 'block';
