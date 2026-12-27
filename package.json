@@ -23,13 +23,13 @@
     "ejs": "^5.0.2",
     "express": "^4.21.0",
     "file-type": "^16.5.4",
-    "image-size": "^1.2.1",
+    "image-size": "^2.4.0",
     "jsonwebtoken": "^9.0.3",
-    "multer": "^2.1.1",
+    "multer": "^2.5.0",
     "node-cron": "^4.2.1",
-    "nodemailer": "^9.0.3",
-    "puppeteer-core": "^23.5.0",
-    "sharp": "^0.34.5"
+    "nodemailer": "^11.4.1",
+    "puppeteer-core": "^26.3.0",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "jest": "^30.3.0",

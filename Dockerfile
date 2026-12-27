@@ -1,4 +1,4 @@
-FROM node:20-slim
+FROM node:24-slim
 
 # Install Chromium + fonts + utilities + sqlite3
 RUN apt-get update && apt-get install -y \
@@ -11,6 +11,7 @@ RUN apt-get update && apt-get install -y \
     wget \
     sqlite3 \
     ffmpeg \
+    unzip \
     python3 \
     make \
     g++ \
@@ -35,7 +36,7 @@ RUN apt-get purge -y python3 make g++ && apt-get autoremove -y
 # Chrome for Testing pinnato: il chromium di Debian segue i security update
 # e la 150 crasha in container (SIGTRAP all'avvio, 13/7/2026). Il pacchetto
 # apt chromium resta installato solo per la chiusura delle librerie condivise.
-ENV CFT_VERSION=131.0.6778.264
+ENV CFT_VERSION=159.0.8154.112
 RUN npx -y @puppeteer/browsers install chrome@${CFT_VERSION} --path /opt/chrome \
     && ln -sf /opt/chrome/chrome/linux-${CFT_VERSION}/chrome-linux64/chrome /usr/local/bin/chrome-cft \
     && /usr/local/bin/chrome-cft --headless --no-sandbox --disable-gpu --dump-dom about:blank > /dev/null

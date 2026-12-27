@@ -378,8 +378,8 @@ router.post('/:id/generate-ai-image', async (req, res) => {
     try {
       const dest = path.join(postMedia.postDir(post.client_id, post.id), media.filename);
       await postMedia.normalizeImageForMeta(dest);
-      const imageSize = require('image-size');
-      const dim = imageSize(dest);
+      const { misureImmagine } = require('../../lib/file-media');
+      const dim = misureImmagine(dest);
       if (dim && dim.width && dim.height) {
         db.prepare('UPDATE post_media SET width = ?, height = ?, bytes = ? WHERE id = ?')
           .run(dim.width, dim.height, fs.statSync(dest).size, media.id);
@@ -1041,7 +1041,7 @@ router.post('/:id/library-attach', async (req, res) => {
 router.post('/:id/auto-pick-library-images', async (req, res) => {
   const clientLibrary = require('../../lib/client-library');
   const libraryMatch = require('../../lib/library-match');
-  const imageSize = require('image-size');
+  const { misureImmagine } = require('../../lib/file-media');
   const db = getDb();
 
   const post = db.prepare('SELECT * FROM posts WHERE id = ?').get(req.params.id);
@@ -1096,7 +1096,7 @@ router.post('/:id/auto-pick-library-images', async (req, res) => {
       try {
         const dest = path.join(postMedia.postDir(post.client_id, post.id), media.filename);
         await postMedia.normalizeImageForMeta(dest);
-        const dim = imageSize(dest);
+        const dim = misureImmagine(dest);
         if (dim && dim.width && dim.height) {
           db.prepare('UPDATE post_media SET width = ?, height = ?, bytes = ? WHERE id = ?')
             .run(dim.width, dim.height, fs.statSync(dest).size, media.id);
@@ -1639,12 +1639,12 @@ router.post('/:id/media/:mediaId/crop', mediaUpload.single('file'), async (req, 
     // file-type v16: usa fromBuffer (no fileTypeFromFile, quello è v17+ ESM).
     let detectedExt = path.extname(m.filename); // fallback: estensione attuale
     try {
-      const FileType = require('file-type');
+      const { tipoDaBuffer } = require('../../lib/file-media');
       const fd = fs.openSync(req.file.path, 'r');
       const head = Buffer.alloc(4100);
       fs.readSync(fd, head, 0, 4100, 0);
       fs.closeSync(fd);
-      const detected = await FileType.fromBuffer(head);
+      const detected = await tipoDaBuffer(head);
       if (detected) {
         if (detected.mime === 'image/jpeg') detectedExt = '.jpg';
         else if (detected.mime === 'image/png') detectedExt = '.png';
@@ -1679,8 +1679,8 @@ router.post('/:id/media/:mediaId/crop', mediaUpload.single('file'), async (req, 
     const stat = fs.statSync(dest);
     let w = null, h = null;
     try {
-      const imageSize = require('image-size');
-      const dim = imageSize(dest);
+      const { misureImmagine } = require('../../lib/file-media');
+      const dim = misureImmagine(dest);
       if (dim && dim.width && dim.height) { w = dim.width; h = dim.height; }
     } catch (e) { console.warn('[crop] image-size failed:', e.message); }
 

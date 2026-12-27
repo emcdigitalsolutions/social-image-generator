@@ -1064,7 +1064,7 @@ router.post('/:id/media/repair-mime', async (req, res) => {
   const fsLib = require('fs');
   const pathLib = require('path');
   // file-type v16 (sincrono via fromBuffer/fromFile, no fileTypeFromFile)
-  const FileType = require('file-type');
+  const { tipoDaBuffer } = require('../../lib/file-media');
 
   const media = db.prepare(`
     SELECT pm.id, pm.post_id, pm.filename, pm.url, pm.kind, p.client_id
@@ -1091,7 +1091,7 @@ router.post('/:id/media/repair-mime', async (req, res) => {
       const head = Buffer.alloc(4100);
       fsLib.readSync(fd, head, 0, 4100, 0);
       fsLib.closeSync(fd);
-      const detected = await FileType.fromBuffer(head);
+      const detected = await tipoDaBuffer(head);
       if (!detected) {
         results.skipped++;
         results.details.push({ id: m.id, status: 'unknown_mime', filename: m.filename });
