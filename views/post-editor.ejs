@@ -691,7 +691,7 @@
     carousel:     'Da 2 a 10 media dello stesso tipo (tutte immagini o tutti video). L\u2019ordine \u00e8 quello in cui appariranno nel carousel.',
     video:        'Tipo legacy. Su IG Meta lo tratta come Reel — usa direttamente Reel.',
     reel:         'Un video MP4/MOV verticale 9:16 (3-90s). Su Facebook va come video normale, su Instagram come Reel.',
-    story:        '\u26a0\ufe0f Le storie devono essere pubblicate MANUALMENTE dal cliente dalla sua app (durano 24h). Qui le suggeriamo nel piano editoriale con caption + media di riferimento, ma non le pubblichiamo automaticamente.'
+    story:        'Una foto o un video verticale 9:16 (massimo 60 secondi). Esce su Facebook e Instagram e dura 24 ore. La caption resta solo come promemoria: nelle storie non si vede.'
   };
 
   // Auth helper per fetch nativo (FormData usa boundary, non passabile via apiFetch)
@@ -852,9 +852,7 @@
   // Valida media correnti vs media_type. Ritorna stringa errore o null.
   function validateMediaCoherence() {
     if (MEDIA_TYPE === 'story') {
-      // Le storie non passano per il nostro publish backend. La validazione
-      // serve solo per coerenza UI: ok averne 0 o 1, sono materiale di riferimento.
-      if (MEDIA.length > 1) return 'Storia: massimo 1 media di riferimento';
+      if (MEDIA.length !== 1) return 'Storia: serve 1 foto o 1 video';
       return null;
     }
     if (MEDIA_TYPE === 'single_image') {
@@ -902,17 +900,9 @@
     const help = document.getElementById('publish-help');
     if (!btn) return;
 
-    // Le storie non si pubblicano dalla dashboard — task per il cliente
-    if (MEDIA_TYPE === 'story') {
-      btn.disabled = true;
-      btn.textContent = 'Da pubblicare manualmente dal cliente';
-      btn.style.opacity = '0.6';
-      help.innerHTML = '\u2139\ufe0f Le storie sono suggerimenti per il cliente. Salva caption e media di riferimento, il cliente le pubblicher\u00e0 dalla sua app entro 24h.';
-      return;
-    }
     btn.style.opacity = '';
 
-    const captionOk = !!document.getElementById('caption-text').value.trim();
+    const captionOk = MEDIA_TYPE === 'story' || !!document.getElementById('caption-text').value.trim();
     const err = validateMediaCoherence();
     const channels = selectedChannels();
 
@@ -2958,7 +2948,7 @@
     const root = document.getElementById('preview-frame');
     const captionHtml = formatCaptionHtml(composeCaptionClient());
     if (MEDIA_TYPE === 'story') {
-      root.innerHTML = '<div class="pv-empty">Su Facebook le Storie non si gestiscono da qui (le pubblica il cliente dalla app). Cambia tab Instagram per vedere come apparirebbe la Story.</div>';
+      root.innerHTML = '<div class="pv-empty">La storia esce anche su Facebook, uguale a Instagram. Cambia tab Instagram per vedere l\u2019anteprima.</div>';
       return;
     }
     const av = buildAvatar('fb');

@@ -698,10 +698,8 @@ router.post('/:id/publish', async (req, res) => {
   const db = getDb();
   const post = db.prepare('SELECT * FROM posts WHERE id = ?').get(req.params.id);
   if (!post) return res.status(404).json({ error: 'Post not found' });
-  if (!post.caption) return res.status(400).json({ error: 'Caption required' });
-  if (post.media_type === 'story') {
-    return res.status(400).json({ error: 'Le storie non si pubblicano dalla dashboard — sono task per il cliente (durano 24h)' });
-  }
+  // La storia non ha caption: basta la foto o il video.
+  if (!post.caption && post.media_type !== 'story') return res.status(400).json({ error: 'Caption required' });
 
   // Approval guard: se esiste un'approvazione attiva per questo mese, il post
   // deve essere stato approvato dal cliente. Se non c'è approvazione (workflow
@@ -883,7 +881,7 @@ router.post('/bulk-generate', async (req, res) => {
           result.image_reason = `media_type=${mediaType}: ` + (
             mediaType === 'carousel' ? 'carica le immagini manualmente' :
             mediaType === 'reel'     ? 'serve un video MP4/MOV, non generabile da template' :
-            mediaType === 'story'    ? 'storia: pubblicazione manuale dal cliente' :
+            mediaType === 'story'    ? 'storia: carica una foto o un video verticale' :
             'tipo non gestito da bulk-generate'
           );
           summary.skipped_image++;
